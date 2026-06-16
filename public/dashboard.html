@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - CourierMS</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="dashboard-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>&#128230; CourierMS</h2>
+        <small>Management Dashboard</small>
+      </div>
+      <ul class="sidebar-nav">
+        <li><a href="#" class="active" data-section="dashboard" onclick="showSection('dashboard')">&#128202; Dashboard</a></li>
+        <li><a href="#" data-section="parcels" onclick="showSection('parcels')">&#128230; Parcels</a></li>
+        <li class="admin-only"><a href="#" data-section="couriers" onclick="showSection('couriers')">&#128666; Couriers</a></li>
+        <li class="admin-only"><a href="#" data-section="assignments" onclick="showSection('assignments')">&#128203; Assignments</a></li>
+        <li class="admin-only"><a href="#" data-section="branches" onclick="showSection('branches')">&#127970; Branches</a></li>
+        <li><a href="#" data-section="pricing" onclick="showSection('pricing')">&#128176; Pricing</a></li>
+        <li><a href="#" data-section="payments" onclick="showSection('payments')">&#128179; Payments</a></li>
+        <li class="admin-only"><a href="#" data-section="reports" onclick="showSection('reports')">&#128200; Reports</a></li>
+        <div class="nav-divider"></div>
+        <li><a href="#" data-section="tracking" onclick="showSection('tracking')">&#128269; Track Parcel</a></li>
+        <li><a href="#" onclick="logout()">&#128682; Logout</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="main-header">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
+          <div class="welcome">
+            <h3>Welcome, <span id="userName"></span></h3>
+            <span id="userRoleBadge"></span>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-area">
+        <!-- DASHBOARD SECTION -->
+        <div class="section active" id="sec-dashboard">
+          <div class="section-header"><h2>Dashboard Overview</h2></div>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon blue">&#128230;</div>
+              <div class="stat-info"><h3 id="statParcels">0</h3><p>Total Parcels</p></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon green">&#9989;</div>
+              <div class="stat-info"><h3 id="statDelivered">0</h3><p>Delivered</p></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon orange">&#128666;</div>
+              <div class="stat-info"><h3 id="statInTransit">0</h3><p>In Transit</p></div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon red">&#128176;</div>
+              <div class="stat-info"><h3 id="statRevenue">$0</h3><p>Total Revenue</p></div>
+            </div>
+          </div>
+          <div class="table-container">
+            <h3>Recent Parcels</h3>
+            <table>
+              <thead><tr><th>Tracking #</th><th>Receiver</th><th>City</th><th>Status</th><th>Priority</th><th>Date</th></tr></thead>
+              <tbody id="recentParcelsTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PARCELS SECTION -->
+        <div class="section" id="sec-parcels">
+          <div class="section-header">
+            <h2>Parcels</h2>
+            <button class="btn btn-primary" onclick="openNewParcelModal()">+ New Parcel</button>
+          </div>
+          <div class="filter-bar">
+            <select id="filterStatus" onchange="loadParcels()">
+              <option value="">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="picked_up">Picked Up</option>
+              <option value="in_transit">In Transit</option>
+              <option value="out_for_delivery">Out for Delivery</option>
+              <option value="delivered">Delivered</option>
+              <option value="returned">Returned</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <select id="filterPriority" onchange="loadParcels()">
+              <option value="">All Priorities</option>
+              <option value="standard">Standard</option>
+              <option value="express">Express</option>
+              <option value="overnight">Overnight</option>
+            </select>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>Tracking #</th><th>Receiver</th><th>City</th><th>Weight</th><th>Status</th><th>Priority</th><th>Date</th><th>Actions</th></tr></thead>
+              <tbody id="parcelsTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- COURIERS SECTION -->
+        <div class="section" id="sec-couriers">
+          <div class="section-header"><h2>Couriers</h2></div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>Name</th><th>Email</th><th>Vehicle</th><th>License</th><th>Location</th><th>Rating</th><th>Deliveries</th><th>Available</th><th>Actions</th></tr></thead>
+              <tbody id="couriersTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ASSIGNMENTS SECTION -->
+        <div class="section" id="sec-assignments">
+          <div class="section-header">
+            <h2>Assignments</h2>
+            <button class="btn btn-primary" onclick="openNewAssignmentModal()">+ New Assignment</button>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>Tracking #</th><th>Receiver</th><th>Courier</th><th>Status</th><th>Assigned</th><th>Delivered</th><th>Actions</th></tr></thead>
+              <tbody id="assignmentsTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- BRANCHES SECTION -->
+        <div class="section" id="sec-branches">
+          <div class="section-header">
+            <h2>Branches</h2>
+            <button class="btn btn-primary admin-only" onclick="openNewBranchModal()">+ New Branch</button>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>Name</th><th>Address</th><th>City</th><th>Phone</th><th>Manager</th><th>Status</th><th class="admin-only">Actions</th></tr></thead>
+              <tbody id="branchesTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PRICING SECTION -->
+        <div class="section" id="sec-pricing">
+          <div class="section-header"><h2>Pricing</h2></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+            <div class="table-container">
+              <h3>Pricing Tiers</h3>
+              <table>
+                <thead><tr><th>Weight Range (kg)</th><th>Base Price</th><th>Per KM Rate</th></tr></thead>
+                <tbody id="pricingTable"></tbody>
+              </table>
+            </div>
+            <div class="table-container" style="padding:24px;">
+              <h3 style="border:none;padding:0 0 16px 0;">Price Calculator</h3>
+              <div class="form-group">
+                <label>Weight (kg)</label>
+                <input type="number" id="calcWeight" step="0.1" min="0" placeholder="Enter weight">
+              </div>
+              <div class="form-group">
+                <label>Priority</label>
+                <select id="calcPriority">
+                  <option value="standard">Standard (1x)</option>
+                  <option value="express">Express (1.5x)</option>
+                  <option value="overnight">Overnight (2x)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Distance (km, optional)</label>
+                <input type="number" id="calcDistance" step="1" min="0" placeholder="Enter distance">
+              </div>
+              <button class="btn btn-primary btn-block" onclick="calculatePrice()">Calculate Price</button>
+              <div id="calcResult" style="margin-top:16px;padding:16px;background:var(--success-light);border-radius:var(--radius);display:none;">
+                <strong>Estimated Price: <span id="calcPrice"></span></strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PAYMENTS SECTION -->
+        <div class="section" id="sec-payments">
+          <div class="section-header"><h2>Payments</h2></div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>Tracking #</th><th>Receiver</th><th>Amount</th><th>Method</th><th>Status</th><th>Transaction ID</th><th>Paid At</th></tr></thead>
+              <tbody id="paymentsTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- REPORTS SECTION -->
+        <div class="section" id="sec-reports">
+          <div class="section-header"><h2>Reports</h2></div>
+          <div class="filter-bar">
+            <input type="date" id="reportStart">
+            <input type="date" id="reportEnd">
+            <button class="btn btn-primary" onclick="loadReports()">Generate Report</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+            <div class="table-container">
+              <h3>Delivery Stats by Status</h3>
+              <table>
+                <thead><tr><th>Status</th><th>Count</th></tr></thead>
+                <tbody id="deliveryStatsTable"></tbody>
+              </table>
+            </div>
+            <div class="table-container">
+              <h3>Revenue by Payment Method</h3>
+              <table>
+                <thead><tr><th>Method</th><th>Count</th><th>Total</th></tr></thead>
+                <tbody id="revenueMethodTable"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-container" style="margin-top:24px;">
+            <h3>Monthly Revenue</h3>
+            <table>
+              <thead><tr><th>Month</th><th>Transactions</th><th>Revenue</th></tr></thead>
+              <tbody id="revenueMonthTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TRACKING SECTION -->
+        <div class="section" id="sec-tracking">
+          <div class="section-header"><h2>Track Parcel</h2></div>
+          <div class="table-container" style="padding:24px;max-width:600px;">
+            <div class="track-input-group">
+              <input type="text" id="dashTrackInput" placeholder="Enter tracking number">
+              <button class="btn btn-primary" onclick="dashTrackParcel()">Track</button>
+            </div>
+            <div id="dashTrackError" style="display:none;color:var(--danger);margin-bottom:16px;"></div>
+            <div id="dashTrackResult" style="display:none;">
+              <div class="parcel-info">
+                <div class="parcel-info-grid" id="dashTrackInfo"></div>
+              </div>
+              <h4 style="margin-bottom:12px;">Tracking History</h4>
+              <div class="tracking-timeline" id="dashTrackTimeline"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
