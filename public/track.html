@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Your Parcel - CourierMS</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="track-container">
+    <div class="track-card">
+      <div class="logo">
+        <h1>&#128230; CourierMS</h1>
+        <p>Track Your Parcel</p>
+      </div>
+
+      <div class="track-input-group">
+        <input type="text" id="trackingInput" placeholder="Enter tracking number (e.g., CMS-20250001)">
+        <button class="btn btn-primary" onclick="trackParcel()" id="trackBtn">Track</button>
+      </div>
+
+      <div id="trackError" style="display:none; color: var(--danger); text-align:center; margin-bottom:20px; font-size:14px;"></div>
+
+      <div class="track-result" id="trackResult">
+        <div class="parcel-info">
+          <div class="parcel-info-grid">
+            <div class="parcel-info-item">
+              <label>Tracking Number</label>
+              <p id="trTracking"></p>
+            </div>
+            <div class="parcel-info-item">
+              <label>Status</label>
+              <p id="trStatus"></p>
+            </div>
+            <div class="parcel-info-item">
+              <label>Receiver</label>
+              <p id="trReceiver"></p>
+            </div>
+            <div class="parcel-info-item">
+              <label>Destination</label>
+              <p id="trCity"></p>
+            </div>
+            <div class="parcel-info-item">
+              <label>Weight</label>
+              <p id="trWeight"></p>
+            </div>
+            <div class="parcel-info-item">
+              <label>Priority</label>
+              <p id="trPriority"></p>
+            </div>
+            <div class="parcel-info-item">
+              <label>Estimated Delivery</label>
+              <p id="trEstimated"></p>
+            </div>
+            <div class="parcel-info-item">
+              <label>Actual Delivery</label>
+              <p id="trActual"></p>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom: 16px; font-size: 16px;">Tracking History</h3>
+        <div class="tracking-timeline" id="trackTimeline"></div>
+      </div>
+
+      <div style="text-align:center; margin-top:24px; padding-top:20px; border-top:1px solid var(--gray-light);">
+        <a href="/">&#8592; Back to Login</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const trackInput = document.getElementById('trackingInput');
+    trackInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') trackParcel();
+    });
+
+    // Check URL params
+    const urlParams = new URLSearchParams(window.location.search);
+    const tn = urlParams.get('tn');
+    if (tn) {
+      trackInput.value = tn;
+      trackParcel();
+    }
+
+    async function trackParcel() {
+      const tracking = trackInput.value.trim();
+      if (!tracking) return;
+
+      const btn = document.getElementById('trackBtn');
+      const errorEl = document.getElementById('trackError');
+      const resultEl = document.getElementById('trackResult');
+
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>';
+      errorEl.style.display = 'none';
+      resultEl.classList.remove('active');
+
+      try {
+        const res = await fetch(`/api/parcels/track/${encodeURIComponent(tracking)}`);
+        const data = await res.json();
+
+        if (!res.ok) {
+          errorEl.textContent = data.message || 'Parcel not found.';
+          errorEl.style.display = 'block';
+        } else {
+          const p = data.parcel;
+          document.getElementById('trTracking').textContent = p.tracking_number;
+          document.getElementById('trStatus').innerHTML = `<span class="badge badge-${p.status}">${p.status.replace(/_/g, ' ')}</span>`;
+          document.getElementById('trReceiver').textContent = p.receiver_name;
+          document.getElementById('trCity').textContent = p.receiver_city || 'N/A';
+          document.getElementById('trWeight').textContent = p.weight ? `${p.weight} kg` : 'N/A';
+          document.getElementById('trPriority').innerHTML = `<span class="badge badge-${p.priority}">${p.priority}</span>`;
+          document.getElementById('trEstimated').textContent = p.estimated_delivery ? new Date(p.estimated_delivery).toLocaleDateString() : 'N/A';
+          document.getElementById('trActual').textContent = p.actual_delivery ? new Date(p.actual_delivery).toLocaleString() : 'Pending';
+
+          // Build timeline
+          const timeline = document.getElementById('trackTimeline');
+          timeline.innerHTML = '';
+          const history = data.tracking_history;
+          history.forEach((h, i) => {
+            const isLast = i === history.length - 1;
+            const div = document.createElement('div');
+            div.className = `timeline-item ${isLast ? 'current' : 'active'}`;
+            div.innerHTML = `
+              <div class="timeline-dot"></div>
+              <div class="timeline-content">
+                <h4>${h.status.replace(/_/g, ' ')}</h4>
+                <p>${h.description}</p>
+                <p class="time">${h.location} &bull; ${new Date(h.timestamp).toLocaleString()}</p>
+              </div>
+            `;
+            timeline.appendChild(div);
+          });
+
+          resultEl.classList.add('active');
+        }
+      } catch (err) {
+        errorEl.textContent = 'Connection error. Please try again.';
+        errorEl.style.display = 'block';
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Track';
+    }
+  </script>
+</body>
+</html>
